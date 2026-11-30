@@ -5,17 +5,19 @@ import { feltMaterial, paperMaterial, woodStickMaterial, corrugatedTexture } fro
 /**
  * 《耀西的手工世界》风格 3D 桌面微缩立体书远景与前景：
  * - 带纸纹肌理的暖色天空卡纸背板
- * - 细白线从上方垂吊的剪纸纸盘太阳（带锯齿光芒，轻轻摇摆）
- * - 细白线垂吊的蓬松毛毡/棉絮云朵（随风微晃）
- * - 3 层真正有厚度的 3D 剪纸山丘（白色裁纸描边 + 瓦楞/毛毡质感 + 迷你小纸屋、剪纸树、旋转小风车）
- * - 前景深色折纸草叶与蕨类剪纸（强视差，营造桌面微缩景深盒感）
+ * - 细白线垂吊的剪纸纸盘太阳 + 蓬松毛毡云 + 悬线纸星挂饰
+ * - 中景巨型日常手工物件（斜条纹纸吸管柱、彩色三角纸旗拉花串、瓦楞小屋、旋转小风车）——一眼建立微缩玩具比例尺！
+ * - 3 层白色裁纸描边 + 缝线虚线剪纸山丘
+ * - 暖阳空气微尘浮游粒子 + 前景深色折纸草叶遮挡
  */
 export class Backdrop {
   readonly group = new THREE.Group();
   private parallax: { obj: THREE.Object3D; baseX: number; factor: number }[] = [];
   private clouds: { obj: THREE.Object3D; baseX: number; baseY: number; speed: number; range: number; phase: number }[] = [];
+  private swayItems: { obj: THREE.Object3D; phase: number; amp: number }[] = [];
   private sunRig: THREE.Group | null = null;
   private windmills: THREE.Object3D[] = [];
+  private motes: { obj: THREE.Mesh; baseX: number; baseY: number; phase: number }[] = [];
   private elapsed = 0;
 
   build(p: Palette, width: number) {
@@ -30,11 +32,10 @@ export class Backdrop {
     this.group.add(sky);
     this.parallax.push({ obj: sky, baseX: width / 2, factor: 0.08 });
 
-    // 2. 悬线手工纸盘太阳（从上方用细白线吊着，像手工教室天花板挂饰！）
+    // 2. 悬线手工纸盘太阳
     const sunRig = new THREE.Group();
     const sunBaseX = width * 0.72;
     sunRig.position.set(sunBaseX, 16.5, -22);
-    // 吊线
     const sunString = new THREE.Mesh(
       new THREE.CylinderGeometry(0.025, 0.025, 7.2, 6),
       new THREE.MeshBasicMaterial({ color: 0xf7f2e4 }),
@@ -44,7 +45,6 @@ export class Backdrop {
 
     const sunBody = new THREE.Group();
     sunBody.position.y = -7.2;
-    // 白色裁纸背板
     const sunWhite = new THREE.Mesh(
       new THREE.CylinderGeometry(2.35, 2.35, 0.12, 24),
       paperMaterial(0xfffdf5),
@@ -52,14 +52,12 @@ export class Backdrop {
     sunWhite.rotation.x = Math.PI / 2;
     sunWhite.position.z = -0.06;
     sunBody.add(sunWhite);
-    // 暖黄手工纸盘本体
     const sunCore = new THREE.Mesh(
       new THREE.CylinderGeometry(2.05, 2.05, 0.14, 24),
       feltMaterial(p.sun, { repeatX: 2, repeatY: 2 }),
     );
     sunCore.rotation.x = Math.PI / 2;
     sunBody.add(sunCore);
-    // 12 枚三角卡纸太阳光芒
     const rayMat = paperMaterial(0xffb838);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -73,13 +71,12 @@ export class Backdrop {
     this.sunRig = sunRig;
     this.parallax.push({ obj: sunRig, baseX: sunBaseX, factor: 0.06 });
 
-    // 3. 悬线蓬松毛毡云朵（带细吊线 + 柔光绒面）
+    // 3. 悬线蓬松毛毡云朵
     const cloudMat = feltMaterial(0xfffef9, { repeatX: 1.8, repeatY: 1.8 });
-    const stringMat = new THREE.MeshBasicMaterial({ color: 0xf5f0e2, transparent: true, opacity: 0.8 });
+    const stringMat = new THREE.MeshBasicMaterial({ color: 0xf5f0e2, transparent: true, opacity: 0.82 });
     const cloudCount = Math.max(7, Math.round(width / 6.5));
     for (let i = 0; i < cloudCount; i++) {
       const puff = new THREE.Group();
-      // 细吊线
       const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 8.5, 5), stringMat);
       wire.position.y = 4.6;
       puff.add(wire);
@@ -98,7 +95,7 @@ export class Backdrop {
       const sc = 0.72 + (i % 3) * 0.28;
       puff.scale.setScalar(sc);
       const cx = (i / cloudCount) * (width + 24) - 12;
-      const cy = 5.8 + (i % 3) * 1.45;
+      const cy = 5.9 + (i % 3) * 1.45;
       puff.position.set(cx, cy, -16 - (i % 3) * 3.2);
       this.group.add(puff);
       this.clouds.push({
@@ -111,7 +108,61 @@ export class Backdrop {
       });
     }
 
-    // 4. 三层 3D 剪纸白边山丘（带厚度 + 迷你纸艺小屋、剪纸树与风车！）
+    // 4. 悬线剪纸小星星挂饰（穿插在云朵之间，教室手工挂饰氛围）
+    const hangStarCols = [0xffd857, 0xffa6c4, 0x82d8f7];
+    const hangCount = Math.max(4, Math.floor(width / 12));
+    for (let i = 0; i < hangCount; i++) {
+      const rig = new THREE.Group();
+      const sx = 6 + i * 12.5;
+      const sy = 13.5;
+      const drop = 4.4 + (i % 3) * 1.2;
+      rig.position.set(sx, sy, -13.5);
+      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, drop, 5), stringMat);
+      wire.position.y = -drop / 2;
+      rig.add(wire);
+      const star = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.42, 0),
+        paperMaterial(hangStarCols[i % hangStarCols.length]),
+      );
+      star.scale.set(1, 1, 0.25);
+      star.position.y = -drop;
+      rig.add(star);
+      this.group.add(rig);
+      this.parallax.push({ obj: rig, baseX: sx, factor: 0.26 });
+      this.swayItems.push({ obj: rig, phase: i * 1.7, amp: 0.065 });
+    }
+
+    // 5. 中景巨型彩色条纹纸吸管柱 + 空中彩旗拉花串（耀西手工世界最具代表性的“微缩玩具比例尺”！）
+    const strawLayer = new THREE.Group();
+    const strawCount = Math.max(3, Math.floor(width / 15));
+    const strawColors = ['#e85850', '#58b8e0', '#62c458', '#f2a43c'];
+    for (let i = 0; i < strawCount; i++) {
+      const sx = 8 + i * 15.5;
+      const col = strawColors[i % strawColors.length];
+      const strawH = 7.2 + (i % 2) * 1.8;
+      const straw = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.38, strawH, 16),
+        new THREE.MeshStandardMaterial({
+          map: stripedStrawTexture(col),
+          roughness: 0.65,
+        }),
+      );
+      straw.position.set(sx, strawH / 2 - 4.8, 0);
+      straw.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.05;
+      strawLayer.add(straw);
+
+      // 相邻吸管之间拉一条彩色三角纸旗拉花串！
+      if (i < strawCount - 1) {
+        const garland = makeBuntingGarland(15.5, 1.35);
+        garland.position.set(sx + 7.75, 2.2 + (i % 2) * 0.6, 0.3);
+        strawLayer.add(garland);
+      }
+    }
+    strawLayer.position.set(0, 0, -11.8);
+    this.group.add(strawLayer);
+    this.parallax.push({ obj: strawLayer, baseX: 0, factor: 0.42 });
+
+    // 6. 三层剪纸白边山丘（带迷你纸艺小屋、剪纸树与旋转风车）
     const hillSpecs = [
       { color: p.hillFar, y: -3.6, z: -21, factor: 0.2, h: 12.5, deco: false },
       { color: p.hillMid, y: -4.2, z: -14.5, factor: 0.34, h: 10.5, deco: true },
@@ -132,11 +183,10 @@ export class Backdrop {
       );
       layer.add(m);
 
-      // 在中景和近景山丘上点缀手工迷你小纸屋、剪纸树与旋转风车
       if (hl.deco) {
         const count = Math.max(4, Math.floor(width / 9));
         for (let k = 0; k < count; k++) {
-          const rx = -hillW * 0.38 + (k / count) * hillW * 0.76 + (li * 3.5);
+          const rx = -hillW * 0.38 + (k / count) * hillW * 0.76 + li * 3.5;
           const ry = hl.h * 0.14 + Math.sin(k * 2.1 + li) * 0.9;
           if ((k + li) % 3 === 0) {
             const house = makeMiniPaperHouse(k);
@@ -163,7 +213,26 @@ export class Backdrop {
       this.parallax.push({ obj: layer, baseX: width / 2, factor: hl.factor });
     }
 
-    // 5. 前景立体书盒遮挡：深色折纸草叶与剪纸小花（强视差 > 1，柔和框住画面下沿）
+    // 7. 暖阳空气微尘浮游光点（柔和台灯丁达尔微尘氛围）
+    const moteGeo = new THREE.CircleGeometry(0.055, 8);
+    const moteMat = new THREE.MeshBasicMaterial({
+      color: 0xfff8dc,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+    });
+    const moteCount = Math.min(36, Math.max(18, Math.floor(width * 0.55)));
+    for (let i = 0; i < moteCount; i++) {
+      const mx = (i / moteCount) * width;
+      const my = 0.6 + ((i * 29) % 10) * 0.58;
+      const mz = -2.2 + ((i * 13) % 5) * 0.8;
+      const m = new THREE.Mesh(moteGeo, moteMat);
+      m.position.set(mx, my, mz);
+      this.group.add(m);
+      this.motes.push({ obj: m, baseX: mx, baseY: my, phase: i * 1.1 });
+    }
+
+    // 8. 前景立体书盒遮挡：深色折纸草叶（强视差 > 1，柔和框住画面下沿）
     const bladeTex = foldedBladeTexture();
     const bladeMat = new THREE.MeshBasicMaterial({
       map: bladeTex,
@@ -174,10 +243,10 @@ export class Backdrop {
     });
     const fgCount = Math.ceil(width / 3.4);
     for (let i = 0; i < fgCount; i++) {
-      const hgt = 1.9 + ((i * 37) % 10) * 0.16;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, hgt), bladeMat);
+      const hgt = 1.8 + ((i * 37) % 10) * 0.15;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, hgt), bladeMat);
       const bx = (i / fgCount) * (width * 1.2) - 6;
-      m.position.set(bx, hgt / 2 - 2.9, 4.6);
+      m.position.set(bx, hgt / 2 - 2.95, 4.6);
       m.rotation.z = ((i % 5) - 2) * 0.14;
       this.group.add(m);
       this.parallax.push({ obj: m, baseX: bx, factor: 1.14 });
@@ -196,11 +265,18 @@ export class Backdrop {
       c.obj.position.y = c.baseY + Math.sin(this.elapsed * 0.9 + c.phase) * 0.16;
       c.obj.rotation.z = Math.sin(this.elapsed * 0.6 + c.phase) * 0.03;
     }
+    for (const sw of this.swayItems) {
+      sw.obj.rotation.z = Math.sin(this.elapsed * 1.1 + sw.phase) * sw.amp;
+    }
     if (this.sunRig) {
       this.sunRig.rotation.z = Math.sin(this.elapsed * 0.65) * 0.045;
     }
     for (const b of this.windmills) {
       b.rotation.z -= dt * 1.1;
+    }
+    for (const mt of this.motes) {
+      mt.obj.position.x = mt.baseX + Math.sin(this.elapsed * 0.45 + mt.phase) * 0.35;
+      mt.obj.position.y = mt.baseY + Math.cos(this.elapsed * 0.65 + mt.phase) * 0.25;
     }
   }
 
@@ -218,9 +294,70 @@ export class Backdrop {
     }
     this.parallax = [];
     this.clouds = [];
+    this.swayItems = [];
     this.windmills = [];
+    this.motes = [];
     this.sunRig = null;
   }
+}
+
+/** 空中彩旗拉花串（悬链弧线 + 11 面三角彩纸旗） */
+function makeBuntingGarland(span: number, sag: number): THREE.Group {
+  const g = new THREE.Group();
+  const pts: THREE.Vector3[] = [];
+  const segs = 12;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs - 0.5;
+    const x = t * span;
+    const y = (t * t * 4 - 1) * sag;
+    pts.push(new THREE.Vector3(x, y, 0));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const rope = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 20, 0.025, 6, false),
+    new THREE.MeshBasicMaterial({ color: 0xf6efdc }),
+  );
+  g.add(rope);
+
+  const flagCols = [0xe84d46, 0xffd24a, 0x56bce8, 0xf59ec0, 0x62c458];
+  const flagCount = 11;
+  for (let i = 1; i <= flagCount; i++) {
+    const u = i / (flagCount + 1);
+    const pos = curve.getPoint(u);
+    const flag = new THREE.Mesh(
+      new THREE.ConeGeometry(0.24, 0.42, 3),
+      paperMaterial(flagCols[i % flagCols.length]),
+    );
+    flag.position.set(pos.x, pos.y - 0.2, 0.02);
+    flag.rotation.z = Math.PI + (u - 0.5) * 0.35;
+    g.add(flag);
+  }
+  return g;
+}
+
+/** 斜条纹纸吸管纹理 */
+function stripedStrawTexture(stripeHex: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 256;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fffdf7';
+  g.fillRect(0, 0, 128, 256);
+  g.fillStyle = stripeHex;
+  for (let y = -128; y < 384; y += 44) {
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(128, y + 64);
+    g.lineTo(128, y + 86);
+    g.lineTo(0, y + 22);
+    g.closePath();
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, 2.5);
+  return t;
 }
 
 /** 迷你瓦楞纸小房子 */
@@ -242,7 +379,6 @@ function makeMiniPaperHouse(idx: number): THREE.Group {
   roof.rotation.y = Math.PI / 4;
   h.add(roof);
 
-  // 小窗与门
   const win = new THREE.Mesh(
     new THREE.PlaneGeometry(0.28, 0.28),
     new THREE.MeshBasicMaterial({ color: 0xffe484 }),
@@ -322,7 +458,6 @@ function skyPaperTexture(top: string, bottom: string): THREE.CanvasTexture {
   g.fillStyle = grad;
   g.fillRect(0, 0, 256, 256);
 
-  // 轻微手工纸张纤维颗粒
   for (let i = 0; i < 600; i++) {
     g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(60,90,110,0.025)';
     g.fillRect((i * 73) % 256, (i * 139) % 256, 6, 2);
@@ -356,17 +491,14 @@ function craftHillTexture(color: string, variant: number): THREE.CanvasTexture {
     g.closePath();
   };
 
-  // 1. 白色裁纸宽描边（立体剪纸核心特征）
   tracePath(-6);
   g.fillStyle = '#fffdf7';
   g.fill();
 
-  // 2. 山丘彩色主体
   tracePath(0);
   g.fillStyle = color;
   g.fill();
 
-  // 3. 裁剪区内加细腻竖向瓦楞肌理与白色虚线缝线
   g.save();
   g.clip();
   for (let x = 0; x < 512; x += 10) {
@@ -375,7 +507,6 @@ function craftHillTexture(color: string, variant: number): THREE.CanvasTexture {
   }
   g.restore();
 
-  // 4. 山脊内侧白色缝线虚线
   g.save();
   tracePath(10);
   g.setLineDash([8, 8]);
@@ -397,7 +528,6 @@ function foldedBladeTexture(): THREE.CanvasTexture {
   c.width = 64;
   c.height = 256;
   const g = c.getContext('2d')!;
-  // 左半受光面
   g.fillStyle = '#ffffff';
   g.beginPath();
   g.moveTo(32, 0);
@@ -405,7 +535,6 @@ function foldedBladeTexture(): THREE.CanvasTexture {
   g.lineTo(32, 256);
   g.closePath();
   g.fill();
-  // 右半折面略暗
   g.fillStyle = '#d4d4d4';
   g.beginPath();
   g.moveTo(32, 0);

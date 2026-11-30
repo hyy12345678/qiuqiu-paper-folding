@@ -189,12 +189,29 @@ export function makePlatform(
   slab.receiveShadow = true;
   g.add(slab);
 
-  // 4. 波浪手剪毛毡草皮前裙（悬垂在瓦楞纸板上沿，瞬间打破方盒感！）
+  // 4. 波浪手剪毛毡草皮前裙 + 下缘接触阴影 AO 条（草皮压在瓦楞纸板上的立体夹缝阴影）
   const skirt = new THREE.Mesh(scallopedSkirtGeometry(w + 0.14), grassMat);
   skirt.position.set(0, h / 2 - 0.18, 0.68);
   skirt.castShadow = true;
   skirt.receiveShadow = true;
   g.add(skirt);
+
+  const aoStrip = new THREE.Mesh(
+    new THREE.PlaneGeometry(w + 0.02, 0.24),
+    new THREE.MeshBasicMaterial({ map: skirtAoTexture(), transparent: true, opacity: 0.48, depthWrite: false }),
+  );
+  aoStrip.position.set(0, h / 2 - 0.3, 0.654);
+  g.add(aoStrip);
+
+  // 大纸箱正面加一枚复古快递箱印刷印章（向上双箭头，耀西手工世界标志性旧纸箱细节！）
+  if (!isBack && w >= 5 && h >= 0.8) {
+    const stamp = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.56, 0.42),
+      new THREE.MeshBasicMaterial({ map: boxStampTexture(), transparent: true, opacity: 0.34, depthWrite: false }),
+    );
+    stamp.position.set(-w * 0.22, -h * 0.08, 0.656);
+    g.add(stamp);
+  }
 
   // 5. 白色手缝线沿草皮前缘
   const stTex = stitchTexture().clone();
@@ -397,15 +414,14 @@ function addProps(
     g.add(fence);
   }
 
-  // 散落小手工件：纽扣、瓶盖、迷你牛奶盒、毛毡灌木
-  const n = Math.min(4, Math.floor(w / 3.5) + 1);
+  // 散落小手工件：红白波点蘑菇、彩色纸风车、纽扣、瓶盖、迷你牛奶盒、毛毡灌木
+  const n = Math.min(5, Math.floor(w / 3.0) + 1);
   for (let i = 0; i < n; i++) {
-    const kind = Math.floor(rand() * 4);
+    const kind = Math.floor(rand() * 6);
     const color = PROP_COLORS[Math.floor(rand() * PROP_COLORS.length)];
     const px = (rand() - 0.5) * (w - 1.2);
-    const pz = -0.32 - rand() * 0.22;
+    const pz = -0.32 - rand() * 0.24;
     if (kind === 0) {
-      // 压纹汽水瓶盖
       const cap = new THREE.Mesh(
         new THREE.CylinderGeometry(0.16, 0.18, 0.08, 16),
         shinyMaterial(color, { transparent: true }),
@@ -414,19 +430,25 @@ function addProps(
       cap.castShadow = true;
       g.add(cap);
     } else if (kind === 1) {
-      // 四孔缝线纽扣
       const btn = makeButton(color);
       btn.position.set(px, py + 0.025, pz);
       btn.rotation.y = rand() * Math.PI;
       g.add(btn);
     } else if (kind === 2) {
-      // 迷你牛奶盒
       const carton = makeMilkCarton(color);
       carton.position.set(px, py, pz);
       carton.rotation.y = (rand() - 0.5) * 0.8;
       g.add(carton);
+    } else if (kind === 3) {
+      const mush = makeCraftMushroom();
+      mush.position.set(px, py, pz);
+      mush.scale.setScalar(0.85 + rand() * 0.35);
+      g.add(mush);
+    } else if (kind === 4) {
+      const pin = makePinwheel(color);
+      pin.position.set(px, py, pz);
+      g.add(pin);
     } else {
-      // 软绒毛毡灌木
       const bush = new THREE.Mesh(
         new THREE.IcosahedronGeometry(0.18, 1),
         feltMaterial(new THREE.Color(tint.grass).offsetHSL(0, 0.06, -0.06), {
@@ -686,6 +708,109 @@ export function makeFoldMarker(type: 'flip' | 'fold'): THREE.Group {
   g.add(line, badge);
   g.userData.diamond = badge;
   return g;
+}
+
+/** 红白波点手工折纸小蘑菇 */
+function makeCraftMushroom(): THREE.Group {
+  const m = new THREE.Group();
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.065, 0.085, 0.2, 10),
+    paperMaterial(0xfff5e4, { transparent: true }),
+  );
+  stem.position.y = 0.1;
+  stem.castShadow = true;
+  m.add(stem);
+
+  const cap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    shinyMaterial(0xe84842, { transparent: true }),
+  );
+  cap.position.y = 0.18;
+  cap.castShadow = true;
+  m.add(cap);
+
+  const dotMat = paperMaterial(0xfffdf7, { transparent: true });
+  for (const [dx, dy, dz] of [[0, 0.34, 0.03], [-0.1, 0.27, 0.1], [0.1, 0.27, 0.1], [0.02, 0.28, -0.12]] as const) {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), dotMat);
+    d.position.set(dx, dy, dz);
+    m.add(d);
+  }
+  return m;
+}
+
+/** 彩色折纸小风车（插在木棒上的 4 叶折纸风车） */
+function makePinwheel(color: number): THREE.Group {
+  const p = new THREE.Group();
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.52, 6), woodStickMaterial());
+  stick.position.y = 0.26;
+  stick.castShadow = true;
+  p.add(stick);
+
+  const wheel = new THREE.Group();
+  wheel.position.set(0, 0.5, 0.025);
+  const c1 = paperMaterial(color, { transparent: true });
+  const c2 = paperMaterial(0xfffdf5, { transparent: true });
+  for (let i = 0; i < 4; i++) {
+    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.19, 3), i % 2 === 0 ? c1 : c2);
+    const a = (i * Math.PI) / 2;
+    blade.position.set(Math.cos(a) * 0.09, Math.sin(a) * 0.09, 0);
+    blade.rotation.z = a + 0.6;
+    blade.castShadow = true;
+    wheel.add(blade);
+  }
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), shinyMaterial(0xffcf48, { transparent: true }));
+  pin.position.z = 0.02;
+  wheel.add(pin);
+  p.add(wheel);
+  return p;
+}
+
+/** 草皮前裙下缘柔和接触阴影贴图 */
+let skirtAoTex: THREE.CanvasTexture | null = null;
+function skirtAoTexture(): THREE.CanvasTexture {
+  if (skirtAoTex) return skirtAoTex;
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 64;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 0, 0, 64);
+  grad.addColorStop(0, 'rgba(62, 38, 12, 0.85)');
+  grad.addColorStop(0.45, 'rgba(62, 38, 12, 0.28)');
+  grad.addColorStop(1, 'rgba(62, 38, 12, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 4, 64);
+  skirtAoTex = new THREE.CanvasTexture(c);
+  return skirtAoTex;
+}
+
+/** 复古瓦楞纸箱印刷印章（向上双箭头 + 底座横线） */
+let boxStampTex: THREE.CanvasTexture | null = null;
+function boxStampTexture(): THREE.CanvasTexture {
+  if (boxStampTex) return boxStampTex;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 96;
+  const g = c.getContext('2d')!;
+  g.strokeStyle = '#5c3c1e';
+  g.fillStyle = '#5c3c1e';
+  g.lineWidth = 4;
+  g.strokeRect(8, 8, 112, 80);
+  for (const x of [44, 84]) {
+    g.beginPath();
+    g.moveTo(x, 62);
+    g.lineTo(x, 26);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(x, 20);
+    g.lineTo(x - 10, 34);
+    g.lineTo(x + 10, 34);
+    g.closePath();
+    g.fill();
+  }
+  g.fillRect(28, 68, 72, 5);
+  boxStampTex = new THREE.CanvasTexture(c);
+  boxStampTex.colorSpace = THREE.SRGBColorSpace;
+  return boxStampTex;
 }
 
 function dashTexture(): THREE.CanvasTexture {
