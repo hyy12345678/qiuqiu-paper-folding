@@ -4,7 +4,7 @@ import { LEVELS, type LevelDef } from './levels';
 import type { Input } from './input';
 import { Sfx } from './audio';
 import { Qiuqiu } from './gfx/qiuqiu';
-import { FoldCard } from './gfx/paper';
+import { FoldCard, createStudioEnvMap, paperMaterial } from './gfx/paper';
 import { makePlatform, makeStar, makeFlower, makePile, makeGoal, makeFoldMarker } from './gfx/entities';
 import { Backdrop } from './gfx/backdrop';
 import { Particles } from './gfx/particles';
@@ -49,6 +49,9 @@ export class Game {
   private sfx: Sfx;
   private hud: Hud;
 
+  private keyLight: THREE.DirectionalLight;
+  private keyTarget = new THREE.Object3D();
+
   private root = new THREE.Group();
   private frontGroup = new THREE.Group();
   private backGroup = new THREE.Group();
@@ -88,6 +91,7 @@ export class Game {
   private hurtT = 0;
   private ballCount = CFG.maxBalls;
   private aimingNow = false;
+  private floatingNow = false;
 
   // 相机
   private camX = 0;
@@ -101,20 +105,38 @@ export class Game {
     this.renderer = renderer;
     this.sfx = sfx;
     this.hud = hud;
-    this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 120);
 
     this.scene.background = new THREE.Color(COLORS.bg);
-    // 手工世界式照明：高调柔光，天光亮、暖色主光，阴影交给贴纸阴影+烘焙感 AO
-    const hemi = new THREE.HemisphereLight(0xeaf7ff, 0xb8a98a, 1.35);
-    const dir = new THREE.DirectionalLight(0xfff2d8, 1.7);
-    dir.position.set(4, 9, 8);
-    const fill = new THREE.DirectionalLight(0xd8ecff, 0.5);
-    fill.position.set(-6, 4, 6);
-    this.scene.add(hemi, dir, fill);
+    // 暖光手工房环境反射贴图（让光泽收集品、纽扣、瓶盖真实反光）
+    this.scene.environment = createStudioEnvMap(this.renderer);
+
+    // 《耀西的手工世界》桌面微缩照明：明亮天空柔光 + 暖木桌漫反射 + 柔和台灯投影主光 + 侧逆光勾边
+    const hemi = new THREE.HemisphereLight(0xe4f6ff, 0xe8c592, 1.15);
+
+    this.keyLight = new THREE.DirectionalLight(0xfff1d4, 2.05);
+    this.keyLight.position.set(5, 13, 9);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.mapSize.set(2048, 2048);
+    this.keyLight.shadow.camera.near = 1;
+    this.keyLight.shadow.camera.far = 36;
+    this.keyLight.shadow.camera.left = -16;
+    this.keyLight.shadow.camera.right = 16;
+    this.keyLight.shadow.camera.top = 12;
+    this.keyLight.shadow.camera.bottom = -10;
+    this.keyLight.shadow.bias = -0.0005;
+    this.keyLight.shadow.normalBias = 0.025;
+    this.keyLight.shadow.radius = 3;
+    this.keyLight.target = this.keyTarget;
+
+    const rimFill = new THREE.DirectionalLight(0xcbe8ff, 0.65);
+    rimFill.position.set(-7, 6, 5);
+
+    this.scene.add(hemi, this.keyLight, this.keyTarget, rimFill);
 
     this.sweepPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 26),
-      new THREE.MeshBasicMaterial({ color: 0xfdf6e0, side: THREE.DoubleSide, transparent: true, opacity: 0.98 }),
+      new THREE.PlaneGeometry(38, 28),
+      paperMaterial(0xfdf5e2, { transparent: true, opacity: 0.98, normalScale: 0.45 }),
     );
     this.sweepPlane.visible = false;
     this.scene.add(this.root);
@@ -176,7 +198,7 @@ export class Game {
       const tint = back
         ? { grass: def.palette.backGrass, dirt: def.palette.backDirt }
         : { grass: def.palette.grass, dirt: def.palette.dirt };
-      const mesh = makePlatform(p.w, p.h, tint);
+      const mesh = makePlatform(p.w, p.h, tint, { isBack: back, seed: index * 97 + p.x * 3.1 + p.y * 5.7 });
       mesh.position.set(p.x + p.w / 2, p.y + p.h / 2, 0);
       addEnt({
         kind: 'platform', x: p.x, y: p.y, w: p.w, h: p.h,
@@ -229,7 +251,7 @@ export class Game {
     this.camY = 3.2;
 
     this.backdrop.build(def.palette, def.width);
-    this.scene.fog = new THREE.Fog(new THREE.Color(def.palette.fog), 24, 50);
+    this.scene.fog = new THREE.Fog(new THREE.Color(def.palette.fog), 22, 54);
     this.particles.clear();
 
     this.rebuildSolids();
@@ -245,6 +267,14 @@ export class Game {
     for (const grp of [this.frontGroup, this.backGroup, this.foldGroup]) {
       for (const child of [...grp.children]) {
         grp.remove(child);
+        child.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.geometry) m.geometry.dispose();
+          if (m.material) {
+            if (Array.isArray(m.material)) m.material.forEach((mt) => mt.dispose());
+            else (m.material as THREE.Material).dispose();
+          }
+        });
       }
     }
     this.ents = [];
@@ -274,7 +304,7 @@ export class Game {
   private setLayerVisual() {
     const hasBack = this.ents.some((e) => e.layer === 'back');
     this.frontGroup.visible = this.side === 'front' || !hasBack;
-    this.setOpacity(this.backGroup, this.side === 'back' ? 1 : hasBack ? 0.16 : 1);
+    this.setOpacity(this.backGroup, this.side === 'back' ? 1 : hasBack ? 0.18 : 1);
     this.setOpacity(this.frontGroup, 1);
   }
 
@@ -282,7 +312,12 @@ export class Game {
     grp.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
       if (m && 'opacity' in m) {
-        (m as THREE.MeshStandardMaterial).opacity = opacity;
+        const sm = m as THREE.MeshStandardMaterial;
+        if (sm.userData.origTransparent === undefined) {
+          sm.userData.origTransparent = sm.transparent;
+        }
+        sm.transparent = opacity < 1 || Boolean(sm.userData.origTransparent);
+        sm.opacity = opacity;
       }
     });
   }
@@ -339,7 +374,7 @@ export class Game {
       if (a.kind === 'unfold') this.folded = false;
       this.rebuildSolids();
       this.anim = null;
-      this.particles.burst(a.fx, a.fy + 1.2, [0xe5434b, 0xffffff, 0xffd95e], 20, 4.5);
+      this.particles.burst(a.fx, a.fy + 1.2, [0xe5434b, 0xffffff, 0xffd95e, 0x5ab8e0], 24, 4.8);
     }
   }
 
@@ -404,6 +439,7 @@ export class Game {
       this.jumpCut = true;
       this.sfx.doubleJump();
       this.qiuqiu.squash(true);
+      this.qiuqiu.flapWings();
     }
     // 可变跳高：松开截断
     if (this.jumpCut && !input.jumpHeld && this.vy > 0) {
@@ -414,7 +450,8 @@ export class Game {
     // 重力：上抛重、下落轻（0.7），悬浮按住再乘 0.32 并限制落速
     let g = CFG.gravityUp;
     if (this.vy <= 0) g *= CFG.gravityDownFactor;
-    if (this.vy < 0 && input.floatHeld) {
+    this.floatingNow = !this.onGround && this.vy < 0 && input.floatHeld;
+    if (this.floatingNow) {
       g *= CFG.floatGravityFactor;
       this.vy = Math.max(this.vy, CFG.floatMaxFall);
     }
@@ -569,6 +606,7 @@ export class Game {
           this.state = 'goal';
           this.qiuqiu.setFace('star');
           this.sfx.goal();
+          this.particles.burst(e.x, e.y + 0.6, [0xe5434b, 0xffd95e, 0xf2a7c3, 0x5ab8e0, 0x5cc94c], 32, 5.2);
           this.hud.setGoal(true, {
             levelName: this.level.name,
             stars: this.stats.stars,
@@ -590,11 +628,11 @@ export class Game {
     if (e.kind === 'star') {
       this.stats.stars++;
       this.sfx.star();
-      this.particles.burst(ex, e.y, [0xe5434b, 0xffffff, 0xffd95e], 12);
+      this.particles.burst(ex, e.y, [0xe5434b, 0xfffdf5, 0xffcf48], 16);
     } else {
       this.stats.flowers++;
       this.sfx.flower();
-      this.particles.burst(ex, e.y, [0xf2a7c3, 0xffffff, 0xffd95e], 12);
+      this.particles.burst(ex, e.y, [0xf2a7c3, 0xfffdf5, 0xffcf48, 0x5cc94c], 18);
     }
     this.qiuqiu.setFace('happy', 0.35);
     this.updateHud();
@@ -606,21 +644,22 @@ export class Game {
     const t = performance.now() / 1000;
     for (const e of this.ents) {
       if (e.kind === 'star' && !e.collected) {
-        e.mesh.rotation.z = t * 1.6;
-        e.mesh.position.y = e.y + Math.sin(t * 2.2 + e.x) * 0.09;
+        e.mesh.rotation.y = Math.sin(t * 1.8 + e.x) * 0.45;
+        e.mesh.rotation.z = Math.sin(t * 1.2 + e.x) * 0.14;
+        e.mesh.position.y = e.y + Math.sin(t * 2.4 + e.x) * 0.1;
       } else if (e.kind === 'flower' && !e.collected) {
-        e.mesh.rotation.z = t * 0.8;
+        e.mesh.rotation.z = Math.sin(t * 1.6 + e.x) * 0.14;
         e.mesh.scale.setScalar(1 + Math.sin(t * 3 + e.x) * 0.06);
       } else if (e.kind === 'foldpoint') {
-        const d = e.mesh.userData.diamond as THREE.Mesh | undefined;
+        const d = e.mesh.userData.diamond as THREE.Object3D | undefined;
         if (d) {
-          d.rotation.y = t * 2;
-          d.position.y = (e.type === 'fold' ? 4.6 : 3.6) + Math.sin(t * 2.5) * 0.18;
+          d.rotation.y = t * 2.1;
+          d.position.y = (e.type === 'fold' ? 4.65 : 3.65) + Math.sin(t * 2.5) * 0.18;
           const near = pointNear(this.px, this.py, e.x, e.y, CFG.foldPointRange) && !frozen;
           d.scale.setScalar(near ? 1.35 : 1);
         }
       } else if (e.kind === 'goal') {
-        e.mesh.scale.setScalar(1 + Math.sin(t * 2) * 0.03);
+        e.mesh.scale.setScalar(1 + Math.sin(t * 2) * 0.025);
       }
     }
     // 折纸卡演示（art spike #2）
@@ -645,6 +684,8 @@ export class Game {
       hurtT: this.hurtT,
       aiming: this.aimingNow,
       frozen,
+      floating: this.floatingNow,
+      balls: this.ballCount,
     });
     // 贴纸阴影
     const top = groundTopAt(this.px - 0.35, this.px + 0.35, this.py - HALF_H + 0.05, this.solids);
@@ -658,10 +699,16 @@ export class Game {
     // 相机
     const tx = clamp(this.px + clamp(this.vx * 0.32, -2.5, 2.5), 7, this.level.width - 7);
     this.camX = damp(this.camX, tx, 5, dt);
-    const ty = clamp(this.py + 1.2, 2.8, 7);
+    const ty = clamp(this.py + 1.25, 2.8, 7);
     this.camY = damp(this.camY, ty, 3, dt);
-    this.camera.position.set(this.camX, this.camY, 13);
-    this.camera.lookAt(this.camX, this.camY - 0.5, 0);
+    this.camera.position.set(this.camX, this.camY, 13.4);
+    this.camera.lookAt(this.camX, this.camY - 0.55, 0);
+
+    // 暖光台灯阴影范围随镜头平滑跟随，保持全关清晰软影
+    this.keyLight.position.set(this.camX + 5, 13, 9);
+    this.keyTarget.position.set(this.camX, 1, 0);
+    this.keyTarget.updateMatrixWorld();
+
     this.backdrop.update(this.camX, dt);
   }
 

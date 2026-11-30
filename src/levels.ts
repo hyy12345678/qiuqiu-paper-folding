@@ -1,6 +1,6 @@
 import type { Layer } from './physics';
 
-/** 世界配色（参照《耀西的手工世界》草地世界：亮青天 + 翠绿 + 瓦楞纸大地色，高饱和高明度） */
+/** 世界配色（参照《耀西的手工世界》暖光微缩手工色调：亮青天 + 翠绿毛毡 + 暖蜜糖牛皮纸板） */
 export interface Palette {
   skyTop: string;
   skyBottom: string;
@@ -9,8 +9,10 @@ export interface Palette {
   backGrass: number;
   backDirt: number;
   hillNear: string;
+  hillMid: string;
   hillFar: string;
   fog: string;
+  sun: number;
 }
 
 export interface PlatformDef {
@@ -54,30 +56,34 @@ export interface LevelDef {
   card?: { x: number; y: number };
 }
 
-/** 手工世界·草地配色：亮青天空、翠绿毛毡草、牛皮纸大地 */
+/** 手工世界·暖阳草地配色：明快天蓝卡纸天、鲜嫩毛毡草、温暖牛皮瓦楞纸板 */
 const green: Palette = {
-  skyTop: '#5ec8f8',
-  skyBottom: '#e6f9ff',
-  grass: 0x53bf45,
-  dirt: 0xe2bd7f,
-  backGrass: 0x8fb9d6,
-  backDirt: 0xccd8e2,
-  hillNear: '#63c24f',
-  hillFar: '#9adb85',
-  fog: '#ddf5ff',
+  skyTop: '#56c2f5',
+  skyBottom: '#f2fbff',
+  grass: 0x5cc94c,
+  dirt: 0xd9a86c,
+  backGrass: 0x8bb6cf,
+  backDirt: 0xd5cfc2,
+  hillNear: '#5fc44e',
+  hillMid: '#86d66d',
+  hillFar: '#b2e49b',
+  fog: '#e7f8ff',
+  sun: 0xffd74a,
 };
 
-/** 手工世界·黄昏配色（L3 用） */
+/** 手工世界·蜜糖黄昏配色（L3 用） */
 const sunset: Palette = {
-  skyTop: '#ffb168',
-  skyBottom: '#fff4d8',
-  grass: 0xe9b25c,
-  dirt: 0xd8a268,
-  backGrass: 0xe9b25c,
-  backDirt: 0xd8a268,
-  hillNear: '#f2bf7c',
-  hillFar: '#f9dca4',
-  fog: '#ffedc9',
+  skyTop: '#ff9d5c',
+  skyBottom: '#fff3d6',
+  grass: 0xe6a94e,
+  dirt: 0xcf9359,
+  backGrass: 0xc9a37e,
+  backDirt: 0xd9cbb8,
+  hillNear: '#ebae63',
+  hillMid: '#f2c580',
+  hillFar: '#fae0ad',
+  fog: '#ffefd0',
+  sun: 0xffb84d,
 };
 
 // ---------- L1 手感场：跳跃/二段跳/悬浮/吞卷/投掷 ----------
@@ -170,7 +176,6 @@ const level2: LevelDef = {
 };
 
 // ---------- L3 对折搭桥：对折系统·空间折叠 ----------
-// 出生在右侧，往左走；断崖过不去 → 在折痕点把右半世界对折过来搭桥
 const level3: LevelDef = {
   id: 2,
   name: 'L3 对折搭桥',
@@ -180,25 +185,18 @@ const level3: LevelDef = {
   goal: { x: 1.5, y: 1.2 },
   palette: sunset,
   platforms: [
-    // 左侧：0..10 地面（宝物区）
     { x: 0, y: -1, w: 10, h: 1 },
-    // 断崖 10..24
-    // 右侧：24..44 地面（出生区），折痕 fx=26
     { x: 24, y: -1, w: 20, h: 1 },
-    // 可折叠平台（在右半 x>26）：对折后镜像到断崖上
     { x: 30, y: 1.6, w: 4, h: 0.5, foldable: true },
     { x: 36, y: 1.6, w: 4, h: 0.5, foldable: true },
     { x: 42, y: 2.6, w: 3, h: 0.4, foldable: true },
   ],
   stars: [
-    // 悬在断崖上空：只有踩着折叠过来的平台才能吃到
     { x: 20, y: 3.3 },
     { x: 14, y: 3.3 },
-    // 折叠平台正上方（随对折一起镜像）
     { x: 32, y: 3.4, foldable: true },
     { x: 38, y: 3.4, foldable: true },
     { x: 43.5, y: 4.4, foldable: true },
-    // 左侧宝物
     { x: 2, y: 0.8 },
     { x: 4, y: 1.8 },
     { x: 6.5, y: 0.8 },

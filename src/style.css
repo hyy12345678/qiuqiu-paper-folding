@@ -15,56 +15,149 @@ html, body {
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 #hud > * { pointer-events: auto; }
 
-/* ---- 贴纸面板 ---- */
+/* ---- 《耀西的手工世界》式手剪便利贴 + 和纸胶带 HUD ---- */
 .panel {
   position: absolute;
-  background: #fffdf4;
-  border: 1px solid #d8d0ba;
-  border-radius: 10px;
-  box-shadow: 2px 3px 0 rgba(90, 74, 48, 0.18);
-  padding: 8px 12px;
-  color: #4a3d28;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(160, 128, 82, 0.03) 0px,
+      rgba(160, 128, 82, 0.03) 2px,
+      transparent 2px,
+      transparent 7px
+    ),
+    #fffdf4;
+  border: 2.5px solid #fff;
+  outline: 1.5px solid rgba(154, 126, 84, 0.45);
+  border-radius: 12px;
+  box-shadow:
+    0 5px 14px rgba(74, 52, 22, 0.16),
+    3px 4px 0 rgba(120, 92, 54, 0.24);
+  padding: 10px 14px;
+  color: #4a3720;
 }
-.top-left { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); transform: rotate(-0.6deg); max-width: 46vw; }
-.top-right { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 6px; transform: rotate(0.5deg); }
 
-.lvl-name { font-weight: 700; font-size: 15px; }
-.lvl-note { font-size: 11px; opacity: 0.75; margin-top: 2px; line-height: 1.4; }
-.stats { margin-top: 6px; display: flex; gap: 10px; font-size: 13px; }
-.stats b { font-weight: 700; }
+/* 顶部半透明和纸美纹胶带条 */
+.panel::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 58px;
+  height: 16px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(248, 224, 168, 0.85) 0px,
+    rgba(248, 224, 168, 0.85) 6px,
+    rgba(255, 244, 212, 0.88) 6px,
+    rgba(255, 244, 212, 0.88) 12px
+  );
+  border-left: 2px dotted rgba(255, 255, 255, 0.65);
+  border-right: 2px dotted rgba(255, 255, 255, 0.65);
+  box-shadow: 0 1px 3px rgba(80, 56, 24, 0.14);
+  pointer-events: none;
+}
+
+.top-left {
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  transform: rotate(-0.8deg);
+  max-width: 46vw;
+}
+.top-right {
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  gap: 6px;
+  transform: rotate(0.7deg);
+}
+.top-right::before {
+  transform: translateX(-50%) rotate(2.5deg);
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(250, 198, 206, 0.82) 0px,
+    rgba(250, 198, 206, 0.82) 6px,
+    rgba(255, 232, 236, 0.88) 6px,
+    rgba(255, 232, 236, 0.88) 12px
+  );
+}
+
+.lvl-name {
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+  color: #3d2c17;
+}
+.lvl-note {
+  font-size: 11px;
+  opacity: 0.78;
+  margin-top: 2px;
+  line-height: 1.45;
+}
+.stats {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 13px;
+}
+.stat {
+  background: #f8f0d8;
+  border: 1.5px dashed rgba(168, 138, 92, 0.55);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.stats b { font-weight: 800; color: #3d2c17; }
 .balls.flash { color: #e5434b; }
 
 .panel button, .fold-btn, .goal-card button {
   font-family: inherit;
-  border: 1px solid #d8d0ba;
-  background: #f5efdc;
-  color: #4a3d28;
-  border-radius: 8px;
-  padding: 5px 10px;
+  border: 2px solid #fff;
+  outline: 1px solid #d4c4a2;
+  background: #f6ecd2;
+  color: #4a3720;
+  border-radius: 9px;
+  padding: 5px 11px;
   font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 2px 0 rgba(118, 90, 52, 0.22);
+  transition: transform 0.1s, box-shadow 0.1s;
 }
-.panel button.active { background: #e5434b; color: #fff; border-color: #c23640; }
+.panel button:active, .goal-card button:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(118, 90, 52, 0.22);
+}
+.panel button.active {
+  background: #e5434b;
+  color: #fff;
+  outline-color: #b82c34;
+  box-shadow: 0 2px 0 rgba(140, 32, 38, 0.35);
+}
 
-/* ---- 对折情境按钮 ---- */
+/* ---- 对折情境手工红纸贴纸按钮 ---- */
 .fold-btn {
   position: absolute;
   right: max(18px, env(safe-area-inset-right));
   top: 42%;
   font-size: 18px;
-  font-weight: 700;
-  padding: 14px 22px;
+  font-weight: 800;
+  padding: 14px 24px;
   background: #e5434b;
   color: #fff;
-  border: none;
-  border-radius: 14px;
-  box-shadow: 3px 4px 0 rgba(120, 30, 34, 0.35);
+  border: 3px solid #fffdf5;
+  outline: 2px dashed rgba(180, 42, 48, 0.6);
+  border-radius: 16px;
+  box-shadow:
+    0 8px 18px rgba(140, 32, 38, 0.28),
+    3px 5px 0 rgba(120, 30, 34, 0.38);
   opacity: 0;
-  transform: scale(0.7);
+  transform: scale(0.7) rotate(-2deg);
   transition: opacity 0.18s, transform 0.18s;
   pointer-events: none;
 }
-.fold-btn.show { opacity: 1; transform: scale(1); pointer-events: auto; }
+.fold-btn.show { opacity: 1; transform: scale(1) rotate(-2deg); pointer-events: auto; }
 
 /* ---- 触屏控件 ---- */
 .touch { display: none; position: absolute; inset: 0; pointer-events: none; }
@@ -83,19 +176,19 @@ html, body {
   left: 50%; top: 50%;
   width: 104px; height: 104px;
   transform: translate(-50%, -50%);
-  border: 2px solid rgba(90, 74, 48, 0.35);
+  border: 2.5px dashed rgba(90, 70, 40, 0.42);
   border-radius: 50%;
-  background: rgba(255, 253, 244, 0.25);
+  background: rgba(255, 253, 244, 0.32);
 }
 .tbtn {
   pointer-events: auto;
-  border: none;
+  border: 3px solid #fffdf5;
   border-radius: 50%;
-  background: rgba(255, 253, 244, 0.85);
-  color: #4a3d28;
+  background: rgba(255, 250, 236, 0.92);
+  color: #4a3720;
   font-size: 16px;
-  font-weight: 700;
-  box-shadow: 0 3px 0 rgba(90, 74, 48, 0.25);
+  font-weight: 800;
+  box-shadow: 0 4px 0 rgba(90, 70, 40, 0.28);
   touch-action: none;
 }
 .tbtn.jump {
@@ -108,36 +201,52 @@ html, body {
 .btn-col { position: absolute; right: max(118px, env(safe-area-inset-right)); bottom: max(40px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 .tbtn.swallow, .tbtn.throw { width: 62px; height: 62px; }
 
-/* ---- 过关结算 ---- */
+/* ---- 过关结算手工贺卡 ---- */
 .goal {
   position: absolute; inset: 0;
-  background: rgba(74, 61, 40, 0.35);
+  background: rgba(68, 52, 28, 0.38);
+  backdrop-filter: blur(2px);
   display: flex; align-items: center; justify-content: center;
 }
 .goal.hidden { display: none; }
 .goal-card {
+  position: relative;
   background: #fffdf4;
-  border: 1px solid #d8d0ba;
-  border-radius: 14px;
-  padding: 22px 30px;
-  color: #4a3d28;
+  border: 4px solid #fff;
+  outline: 2px dashed #d4be94;
+  border-radius: 16px;
+  padding: 24px 32px;
+  color: #4a3720;
   text-align: center;
-  transform: rotate(-1deg);
-  box-shadow: 4px 6px 0 rgba(90, 74, 48, 0.2);
-  min-width: 260px;
+  transform: rotate(-1.2deg);
+  box-shadow:
+    0 14px 34px rgba(64, 46, 20, 0.26),
+    5px 7px 0 rgba(108, 82, 46, 0.24);
+  min-width: 270px;
 }
-.goal-card h2 { margin-bottom: 10px; }
-.goal-body { font-size: 14px; line-height: 2; margin-bottom: 14px; }
-.goal-lvl { font-weight: 700; }
+.goal-card::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 74px;
+  height: 18px;
+  transform: translateX(-50%) rotate(2deg);
+  background: rgba(248, 224, 168, 0.88);
+  box-shadow: 0 1px 4px rgba(80, 56, 24, 0.16);
+}
+.goal-card h2 { margin-bottom: 10px; font-size: 22px; }
+.goal-body { font-size: 14px; line-height: 2; margin-bottom: 16px; }
+.goal-lvl { font-weight: 800; }
 .goal-actions { display: flex; gap: 10px; justify-content: center; }
-.goal-card button { font-size: 14px; padding: 8px 14px; }
-.goal-card .next { background: #e5434b; color: #fff; border-color: #c23640; }
+.goal-card button { font-size: 14px; padding: 8px 16px; }
+.goal-card .next { background: #e5434b; color: #fff; outline-color: #b82c34; }
 
-/* 立体透视模型暗角（耀西手工世界的 diorama 边缘压暗） */
+/* 立体微缩景深暖暗角（耀西手工世界的桌面台灯聚焦感） */
 #app::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(74, 58, 30, 0.18) 100%);
+  background: radial-gradient(ellipse at 50% 44%, transparent 56%, rgba(72, 52, 24, 0.2) 100%);
 }

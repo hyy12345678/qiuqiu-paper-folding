@@ -3,10 +3,10 @@ import { CFG } from './config';
 import { clamp } from './util';
 import type { Solid } from './physics';
 import { sweep, overlap } from './physics';
+import { foldNormalTexture } from './gfx/paper';
 
 /**
- * 纸团系统：抛物线投掷 + 弹跳 + 轨迹瞄准 UI。
- * 纸团可以砸开关（灰盒无开关）、砸敌人（后续）、以及打捞收集品。
+ * 纸团系统：抛物线投掷 + 弹跳 + 手工贴纸虚线瞄准弧。
  */
 export class BallSystem {
   readonly group = new THREE.Group();
@@ -18,13 +18,18 @@ export class BallSystem {
   }[] = [];
 
   private dots: THREE.Mesh[] = [];
-  private dotMat: THREE.MeshBasicMaterial;
 
   constructor() {
-    const dotGeo = new THREE.CircleGeometry(0.09, 10);
-    this.dotMat = new THREE.MeshBasicMaterial({ color: 0x5a4a30, transparent: true, opacity: 0.55, depthWrite: false });
+    const dotTex = aimDotTexture();
+    const dotGeo = new THREE.PlaneGeometry(0.24, 0.24);
     for (let i = 0; i < 14; i++) {
-      const d = new THREE.Mesh(dotGeo, this.dotMat);
+      const mat = new THREE.MeshBasicMaterial({
+        map: dotTex,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      });
+      const d = new THREE.Mesh(dotGeo, mat);
       d.visible = false;
       d.userData.idx = i;
       this.group.add(d);
@@ -34,10 +39,17 @@ export class BallSystem {
 
   throwBall(x: number, y: number, angle: number, power: number) {
     const mesh = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(CFG.ballSize / 2, 0),
-      new THREE.MeshStandardMaterial({ color: 0xfdfaf2, roughness: 0.9, flatShading: true }),
+      new THREE.IcosahedronGeometry(CFG.ballSize / 2, 1),
+      new THREE.MeshStandardMaterial({
+        color: 0xfff9ec,
+        normalMap: foldNormalTexture(),
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        roughness: 0.9,
+        flatShading: true,
+      }),
     );
     mesh.position.set(x, y, 0.3);
+    mesh.castShadow = true;
     this.group.add(mesh);
     const speed = CFG.ballSpeed * power;
     this.balls.push({
@@ -61,8 +73,10 @@ export class BallSystem {
       vy += CFG.ballGravity * step;
       const d = this.dots[i];
       d.visible = py > y - 3;
-      d.position.set(px, py, 0.3);
-      (d.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - i / this.dots.length) + 0.1;
+      d.position.set(px, py, 0.45);
+      const t = 1 - i / this.dots.length;
+      d.scale.setScalar(0.65 + t * 0.5);
+      (d.material as THREE.MeshBasicMaterial).opacity = 0.85 * t + 0.15;
     }
   }
 
@@ -113,7 +127,6 @@ export class BallSystem {
     return anyBounce;
   }
 
-  /** 球球本体也能捡到纸团吗？——投出的纸团不会伤害自己 */
   clearAll() {
     for (const b of this.balls) {
       this.group.remove(b.mesh);
@@ -122,6 +135,23 @@ export class BallSystem {
     }
     this.balls = [];
   }
+}
+
+function aimDotTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fffdf7';
+  g.beginPath();
+  g.arc(32, 32, 26, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#e5434b';
+  g.beginPath();
+  g.arc(32, 32, 16, 0, Math.PI * 2);
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 export function ballHitsBox(bx: number, by: number, r: number, box: { x: number; y: number; w: number; h: number }): boolean {
