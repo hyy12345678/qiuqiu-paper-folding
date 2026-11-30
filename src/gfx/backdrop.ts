@@ -5,7 +5,7 @@ import type { Palette } from '../levels';
 export class Backdrop {
   readonly group = new THREE.Group();
   private parallax: { obj: THREE.Object3D; baseX: number; factor: number }[] = [];
-  private clouds: { obj: THREE.Mesh; baseX: number; speed: number; range: number }[] = [];
+  private clouds: { obj: THREE.Object3D; baseX: number; speed: number; range: number }[] = [];
 
   build(p: Palette, width: number) {
     this.clear();
@@ -34,17 +34,48 @@ export class Backdrop {
       this.parallax.push({ obj: m, baseX: width / 2, factor: hl.factor });
     }
 
-    // 纸云
-    const cloudTex = cloudTexture();
+    // 纸盘太阳
+    const sun = new THREE.Mesh(
+      new THREE.CircleGeometry(2.2, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffd94d }),
+    );
+    sun.position.set(width * 0.8, 9.5, -24);
+    this.group.add(sun);
+    this.parallax.push({ obj: sun, baseX: width * 0.8, factor: 0.06 });
+    const sunHalo = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 3.1, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffe8a3, transparent: true, opacity: 0.7 }),
+    );
+    sunHalo.position.set(width * 0.8, 9.5, -24.1);
+    this.group.add(sunHalo);
+    this.parallax.push({ obj: sunHalo, baseX: width * 0.8, factor: 0.06 });
+
+    // 3D 棉絮纸云（一团 3 球，鼓鼓的）
     for (let i = 0; i < Math.max(6, Math.round(width / 7)); i++) {
-      const s = 0.8 + Math.random() * 1.2;
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.4 * s, 1.7 * s),
-        new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, depthWrite: false, opacity: 0.92 }),
-      );
-      m.position.set(Math.random() * (width + 20) - 10, 5.5 + Math.random() * 3.5, -22);
+      const puff = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+      for (const [ox, oy, r] of [[-1.05, 0, 0.78], [0, 0.28, 1.0], [1.05, 0, 0.8]] as const) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
+        b.position.set(ox, oy, (Math.random() - 0.5) * 0.2);
+        b.scale.y = 0.62;
+        puff.add(b);
+      }
+      const sc = 0.8 + Math.random() * 1.1;
+      puff.scale.setScalar(sc);
+      puff.position.set(Math.random() * (width + 20) - 10, 5.5 + Math.random() * 3.5, -20);
+      this.group.add(puff);
+      this.clouds.push({ obj: puff, baseX: puff.position.x, speed: 0.12 + Math.random() * 0.18, range: width + 30 });
+    }
+
+    // 立体透视模型前景：近处深色纸草叶（视差 >1，带 diorama 纵深）
+    const bladeTex = bladeTexture();
+    const bladeMat = new THREE.MeshBasicMaterial({ map: bladeTex, transparent: true, color: 0x2f8a3a, depthWrite: false, opacity: 0.85 });
+    for (let i = 0; i < Math.ceil(width / 3); i++) {
+      const hgt = 2.6 + Math.random() * 2.6;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.55, hgt), bladeMat);
+      m.position.set(Math.random() * (width * 1.25) - 8, hgt / 2 - 2.4, 5);
       this.group.add(m);
-      this.clouds.push({ obj: m, baseX: m.position.x, speed: 0.12 + Math.random() * 0.18, range: width + 30 });
+      this.parallax.push({ obj: m, baseX: m.position.x, factor: 1.1 });
     }
   }
 
@@ -110,22 +141,21 @@ function hillTexture(color: string): THREE.CanvasTexture {
   return t;
 }
 
-function cloudTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 64;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#ffffff';
-  const blob = (x: number, y: number, r: number) => {
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-  };
-  blob(34, 42, 18);
-  blob(64, 34, 24);
-  blob(96, 42, 17);
-  g.fillRect(34, 42, 62, 16);
+function bladeTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 256;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#ffffff";
+  g.beginPath();
+  g.moveTo(32, 0);
+  g.quadraticCurveTo(18, 128, 6, 256);
+  g.lineTo(58, 256);
+  g.quadraticCurveTo(46, 128, 32, 0);
+  g.closePath();
+  g.fill();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+

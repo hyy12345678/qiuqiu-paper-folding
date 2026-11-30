@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { damp } from '../util';
+import { feltClone } from './paper';
 
 export type FaceKind = 'idle' | 'blink' | 'happy' | 'hurt' | 'aim' | 'star';
 
@@ -37,8 +38,9 @@ export class Qiuqiu {
   private facing: 1 | -1 = 1;
 
   constructor() {
+    // 手工世界原则：角色用毛毡质感（软、绒），与硬质纸板场景形成材质对比
     const paper = (color: number) =>
-      new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, flatShading: true });
+      new THREE.MeshStandardMaterial({ color, map: feltClone(2.5, 2.5), roughness: 1, metalness: 0 });
 
     // ---- 腿（枢轴在髋部，摆动用）----
     const mkLeg = (x: number) => {

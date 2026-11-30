@@ -132,3 +132,12 @@ html, body {
 .goal-actions { display: flex; gap: 10px; justify-content: center; }
 .goal-card button { font-size: 14px; padding: 8px 14px; }
 .goal-card .next { background: #e5434b; color: #fff; border-color: #c23640; }
+
+/* 立体透视模型暗角（耀西手工世界的 diorama 边缘压暗） */
+#app::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(74, 58, 30, 0.18) 100%);
+}
