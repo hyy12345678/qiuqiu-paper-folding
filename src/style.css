@@ -1,0 +1,134 @@
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+#app, #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+#hud > * { pointer-events: auto; }
+
+/* ---- 贴纸面板 ---- */
+.panel {
+  position: absolute;
+  background: #fffdf4;
+  border: 1px solid #d8d0ba;
+  border-radius: 10px;
+  box-shadow: 2px 3px 0 rgba(90, 74, 48, 0.18);
+  padding: 8px 12px;
+  color: #4a3d28;
+}
+.top-left { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); transform: rotate(-0.6deg); max-width: 46vw; }
+.top-right { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 6px; transform: rotate(0.5deg); }
+
+.lvl-name { font-weight: 700; font-size: 15px; }
+.lvl-note { font-size: 11px; opacity: 0.75; margin-top: 2px; line-height: 1.4; }
+.stats { margin-top: 6px; display: flex; gap: 10px; font-size: 13px; }
+.stats b { font-weight: 700; }
+.balls.flash { color: #e5434b; }
+
+.panel button, .fold-btn, .goal-card button {
+  font-family: inherit;
+  border: 1px solid #d8d0ba;
+  background: #f5efdc;
+  color: #4a3d28;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.panel button.active { background: #e5434b; color: #fff; border-color: #c23640; }
+
+/* ---- 对折情境按钮 ---- */
+.fold-btn {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  top: 42%;
+  font-size: 18px;
+  font-weight: 700;
+  padding: 14px 22px;
+  background: #e5434b;
+  color: #fff;
+  border: none;
+  border-radius: 14px;
+  box-shadow: 3px 4px 0 rgba(120, 30, 34, 0.35);
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.18s, transform 0.18s;
+  pointer-events: none;
+}
+.fold-btn.show { opacity: 1; transform: scale(1); pointer-events: auto; }
+
+/* ---- 触屏控件 ---- */
+.touch { display: none; position: absolute; inset: 0; pointer-events: none; }
+.joystick-zone {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 42vw;
+  max-width: 210px;
+  height: 34vh;
+  max-height: 190px;
+  pointer-events: auto;
+}
+.joy-base {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 104px; height: 104px;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(90, 74, 48, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 253, 244, 0.25);
+}
+.tbtn {
+  pointer-events: auto;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 253, 244, 0.85);
+  color: #4a3d28;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 rgba(90, 74, 48, 0.25);
+  touch-action: none;
+}
+.tbtn.jump {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(26px, env(safe-area-inset-bottom));
+  width: 88px; height: 88px;
+  font-size: 20px;
+}
+.btn-col { position: absolute; right: max(118px, env(safe-area-inset-right)); bottom: max(40px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.tbtn.swallow, .tbtn.throw { width: 62px; height: 62px; }
+
+/* ---- 过关结算 ---- */
+.goal {
+  position: absolute; inset: 0;
+  background: rgba(74, 61, 40, 0.35);
+  display: flex; align-items: center; justify-content: center;
+}
+.goal.hidden { display: none; }
+.goal-card {
+  background: #fffdf4;
+  border: 1px solid #d8d0ba;
+  border-radius: 14px;
+  padding: 22px 30px;
+  color: #4a3d28;
+  text-align: center;
+  transform: rotate(-1deg);
+  box-shadow: 4px 6px 0 rgba(90, 74, 48, 0.2);
+  min-width: 260px;
+}
+.goal-card h2 { margin-bottom: 10px; }
+.goal-body { font-size: 14px; line-height: 2; margin-bottom: 14px; }
+.goal-lvl { font-weight: 700; }
+.goal-actions { display: flex; gap: 10px; justify-content: center; }
+.goal-card button { font-size: 14px; padding: 8px 14px; }
+.goal-card .next { background: #e5434b; color: #fff; border-color: #c23640; }
