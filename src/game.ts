@@ -6,6 +6,8 @@ import { Sfx } from './audio';
 import { Qiuqiu } from './gfx/qiuqiu';
 import { FoldCard } from './gfx/paper';
 import { makePlatform, makeStar, makeFlower, makePile, makeGoal, makeFoldMarker } from './gfx/entities';
+import { Backdrop } from './gfx/backdrop';
+import { Particles } from './gfx/particles';
 import { BallSystem } from './balls';
 import type { Layer, Solid } from './physics';
 import { sweep, grounded, groundTopAt, pointNear } from './physics';
@@ -54,6 +56,8 @@ export class Game {
   private sweepPlane: THREE.Mesh; // 翻面页扫
   private qiuqiu = new Qiuqiu();
   private balls = new BallSystem();
+  private backdrop = new Backdrop();
+  private particles = new Particles();
   private card: FoldCard | null = null;
   private cardT = 0;
   private cardHold = false;
@@ -100,19 +104,28 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
 
     this.scene.background = new THREE.Color(COLORS.bg);
-    const hemi = new THREE.HemisphereLight(0xfffdf5, 0x8a8070, 1.1);
-    const dir = new THREE.DirectionalLight(0xfff4dd, 1.5);
+    // 手工世界式照明：高调柔光，天光亮、暖色主光，阴影交给贴纸阴影+烘焙感 AO
+    const hemi = new THREE.HemisphereLight(0xeaf7ff, 0xb8a98a, 1.35);
+    const dir = new THREE.DirectionalLight(0xfff2d8, 1.7);
     dir.position.set(4, 9, 8);
-    this.scene.add(hemi, dir);
+    const fill = new THREE.DirectionalLight(0xd8ecff, 0.5);
+    fill.position.set(-6, 4, 6);
+    this.scene.add(hemi, dir, fill);
 
     this.sweepPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(36, 26),
-      new THREE.MeshBasicMaterial({ color: 0xefe8d6, side: THREE.DoubleSide, transparent: true, opacity: 0.98 }),
+      new THREE.MeshBasicMaterial({ color: 0xfdf6e0, side: THREE.DoubleSide, transparent: true, opacity: 0.98 }),
     );
     this.sweepPlane.visible = false;
     this.scene.add(this.root);
     this.root.add(this.frontGroup, this.backGroup, this.foldGroup, this.sweepPlane);
-    this.scene.add(this.qiuqiu.group, this.qiuqiu.shadow, this.balls.group);
+    this.scene.add(
+      this.backdrop.group,
+      this.qiuqiu.group,
+      this.qiuqiu.shadow,
+      this.balls.group,
+      this.particles.group,
+    );
 
     this.loadLevel(0);
   }
@@ -160,7 +173,10 @@ export class Game {
 
     for (const p of def.platforms) {
       const back = p.layer === 'back';
-      const mesh = makePlatform(p.w, p.h, back);
+      const tint = back
+        ? { grass: def.palette.backGrass, dirt: def.palette.backDirt }
+        : { grass: def.palette.grass, dirt: def.palette.dirt };
+      const mesh = makePlatform(p.w, p.h, tint);
       mesh.position.set(p.x + p.w / 2, p.y + p.h / 2, 0);
       addEnt({
         kind: 'platform', x: p.x, y: p.y, w: p.w, h: p.h,
@@ -211,6 +227,10 @@ export class Game {
     this.facing = this.levelIndex === 2 ? -1 : 1;
     this.camX = this.px;
     this.camY = 3.2;
+
+    this.backdrop.build(def.palette, def.width);
+    this.scene.fog = new THREE.Fog(new THREE.Color(def.palette.fog), 24, 50);
+    this.particles.clear();
 
     this.rebuildSolids();
     this.setLayerVisual();
@@ -319,12 +339,14 @@ export class Game {
       if (a.kind === 'unfold') this.folded = false;
       this.rebuildSolids();
       this.anim = null;
+      this.particles.burst(a.fx, a.fy + 1.2, [0xe5434b, 0xffffff, 0xffd95e], 20, 4.5);
     }
   }
 
   // ---------------- 主更新 ----------------
 
   update(dt: number, input: Input) {
+    this.particles.update(dt);
     if (this.anim) {
       this.updateAnim(dt);
       this.animateProps(dt, true);
@@ -415,6 +437,7 @@ export class Game {
     if (this.onGround && !wasGround && prevVy < -5) {
       this.qiuqiu.squash(false);
       this.sfx.land();
+      if (prevVy < -7) this.particles.puff(this.px, this.py - HALF_H);
     }
     if (this.onGround && this.vy < 0) this.vy = 0;
 
@@ -563,12 +586,15 @@ export class Game {
   private collect(e: Ent) {
     e.collected = true;
     e.mesh.visible = false;
+    const ex = this.entX(e);
     if (e.kind === 'star') {
       this.stats.stars++;
       this.sfx.star();
+      this.particles.burst(ex, e.y, [0xe5434b, 0xffffff, 0xffd95e], 12);
     } else {
       this.stats.flowers++;
       this.sfx.flower();
+      this.particles.burst(ex, e.y, [0xf2a7c3, 0xffffff, 0xffd95e], 12);
     }
     this.qiuqiu.setFace('happy', 0.35);
     this.updateHud();
@@ -636,6 +662,7 @@ export class Game {
     this.camY = damp(this.camY, ty, 3, dt);
     this.camera.position.set(this.camX, this.camY, 13);
     this.camera.lookAt(this.camX, this.camY - 0.5, 0);
+    this.backdrop.update(this.camX, dt);
   }
 
   // ---------------- 杂项 ----------------

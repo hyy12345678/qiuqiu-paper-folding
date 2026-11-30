@@ -1,5 +1,18 @@
 import type { Layer } from './physics';
 
+/** 世界配色（参照《耀西的手工世界》草地世界：亮青天 + 翠绿 + 瓦楞纸大地色，高饱和高明度） */
+export interface Palette {
+  skyTop: string;
+  skyBottom: string;
+  grass: number;
+  dirt: number;
+  backGrass: number;
+  backDirt: number;
+  hillNear: string;
+  hillFar: string;
+  fog: string;
+}
+
 export interface PlatformDef {
   /** 左下角 */
   x: number;
@@ -31,6 +44,7 @@ export interface LevelDef {
   width: number;
   spawn: { x: number; y: number };
   goal: { x: number; y: number; layer?: Layer };
+  palette: Palette;
   platforms: PlatformDef[];
   stars: PointDef[];
   flowers: PointDef[];
@@ -40,6 +54,32 @@ export interface LevelDef {
   card?: { x: number; y: number };
 }
 
+/** 手工世界·草地配色：亮青天空、翠绿毛毡草、牛皮纸大地 */
+const green: Palette = {
+  skyTop: '#5ec8f8',
+  skyBottom: '#e6f9ff',
+  grass: 0x53bf45,
+  dirt: 0xe2bd7f,
+  backGrass: 0x8fb9d6,
+  backDirt: 0xccd8e2,
+  hillNear: '#63c24f',
+  hillFar: '#9adb85',
+  fog: '#ddf5ff',
+};
+
+/** 手工世界·黄昏配色（L3 用） */
+const sunset: Palette = {
+  skyTop: '#ffb168',
+  skyBottom: '#fff4d8',
+  grass: 0xe9b25c,
+  dirt: 0xd8a268,
+  backGrass: 0xe9b25c,
+  backDirt: 0xd8a268,
+  hillNear: '#f2bf7c',
+  hillFar: '#f9dca4',
+  fog: '#ffedc9',
+};
+
 // ---------- L1 手感场：跳跃/二段跳/悬浮/吞卷/投掷 ----------
 const level1: LevelDef = {
   id: 0,
@@ -48,6 +88,7 @@ const level1: LevelDef = {
   width: 60,
   spawn: { x: 3, y: 1 },
   goal: { x: 56, y: 1.2 },
+  palette: green,
   platforms: [
     { x: 0, y: -1, w: 14, h: 1 },
     { x: 16.5, y: -1, w: 7.5, h: 1 },
@@ -91,6 +132,7 @@ const level2: LevelDef = {
   width: 44,
   spawn: { x: 3, y: 1 },
   goal: { x: 39, y: 1.2, layer: 'back' },
+  palette: green,
   platforms: [
     // 正面：0..20 地面 + 阶梯练习
     { x: 0, y: -1, w: 20, h: 1 },
@@ -136,6 +178,7 @@ const level3: LevelDef = {
   width: 50,
   spawn: { x: 40, y: 1 },
   goal: { x: 1.5, y: 1.2 },
+  palette: sunset,
   platforms: [
     // 左侧：0..10 地面（宝物区）
     { x: 0, y: -1, w: 10, h: 1 },
