@@ -23,10 +23,10 @@ export class Backdrop {
   build(p: Palette, width: number) {
     this.clear();
 
-    // 1. 细腻纸纹渐变天空背板
+    // 1. 细腻纸纹渐变天空背板（不受场景雾影响，保持清澈亮蓝）
     const sky = new THREE.Mesh(
       new THREE.PlaneGeometry(420, 96),
-      new THREE.MeshBasicMaterial({ map: skyPaperTexture(p.skyTop, p.skyBottom), depthWrite: false }),
+      new THREE.MeshBasicMaterial({ map: skyPaperTexture(p.skyTop, p.skyBottom), depthWrite: false, fog: false }),
     );
     sky.position.set(width / 2, 11, -28);
     this.group.add(sky);
@@ -58,14 +58,27 @@ export class Backdrop {
     );
     sunCore.rotation.x = Math.PI / 2;
     sunBody.add(sunCore);
-    const rayMat = paperMaterial(0xffb838);
+    const rayMat = paperMaterial(0xffc236);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      const ray = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.05, 3), rayMat);
-      ray.position.set(Math.cos(a) * 2.55, Math.sin(a) * 2.55, -0.02);
+      const ray = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.15, 3), rayMat);
+      ray.position.set(Math.cos(a) * 2.58, Math.sin(a) * 2.58, -0.02);
       ray.rotation.z = a - Math.PI / 2;
       sunBody.add(ray);
     }
+    // 暖阳柔和金色光晕（让太阳散发灿烂阳光感）
+    const sunGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.5, 13.5),
+      new THREE.MeshBasicMaterial({
+        map: sunGlowTexture(),
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    sunGlow.position.z = -0.25;
+    sunBody.add(sunGlow);
     sunRig.add(sunBody);
     this.group.add(sunRig);
     this.sunRig = sunRig;
@@ -176,8 +189,10 @@ export class Backdrop {
         new THREE.PlaneGeometry(hillW, hl.h),
         new THREE.MeshStandardMaterial({
           map: craftHillTexture(hl.color, li + 1),
+          emissive: new THREE.Color(hl.color),
+          emissiveIntensity: 0.24,
           transparent: true,
-          roughness: 0.92,
+          roughness: 0.9,
           metalness: 0,
         }),
       );
@@ -213,19 +228,19 @@ export class Backdrop {
       this.parallax.push({ obj: layer, baseX: width / 2, factor: hl.factor });
     }
 
-    // 7. 暖阳空气微尘浮游光点（柔和台灯丁达尔微尘氛围）
-    const moteGeo = new THREE.CircleGeometry(0.055, 8);
+    // 7. 极细微暖阳微尘光点（放在中后景，绝不遮挡游玩层视线）
+    const moteGeo = new THREE.CircleGeometry(0.032, 8);
     const moteMat = new THREE.MeshBasicMaterial({
       color: 0xfff8dc,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.35,
       depthWrite: false,
     });
-    const moteCount = Math.min(36, Math.max(18, Math.floor(width * 0.55)));
+    const moteCount = Math.min(20, Math.max(10, Math.floor(width * 0.3)));
     for (let i = 0; i < moteCount; i++) {
       const mx = (i / moteCount) * width;
-      const my = 0.6 + ((i * 29) % 10) * 0.58;
-      const mz = -2.2 + ((i * 13) % 5) * 0.8;
+      const my = 1.2 + ((i * 29) % 10) * 0.55;
+      const mz = -5.5 - ((i * 13) % 4) * 1.2;
       const m = new THREE.Mesh(moteGeo, moteMat);
       m.position.set(mx, my, mz);
       this.group.add(m);
@@ -544,6 +559,22 @@ function foldedBladeTexture(): THREE.CanvasTexture {
   g.closePath();
   g.fill();
 
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** 暖阳辐射光晕贴图 */
+function sunGlowTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(128, 128, 20, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(255, 240, 148, 0.95)');
+  grad.addColorStop(0.4, 'rgba(255, 224, 110, 0.36)');
+  grad.addColorStop(1, 'rgba(255, 232, 140, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;

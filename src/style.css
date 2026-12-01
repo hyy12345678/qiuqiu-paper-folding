@@ -242,11 +242,11 @@ html, body {
 .goal-card button { font-size: 14px; padding: 8px 16px; }
 .goal-card .next { background: #e5434b; color: #fff; outline-color: #b82c34; }
 
-/* 立体微缩景深暖暗角（耀西手工世界的桌面台灯聚焦感） */
+/* 右上角柔和暖阳辉光（告别阴沉暗角，营造晴朗明亮的桌面暖阳氛围） */
 #app::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 44%, transparent 56%, rgba(72, 52, 24, 0.2) 100%);
+  background: radial-gradient(circle at 80% 10%, rgba(255, 242, 180, 0.16) 0%, transparent 48%);
 }

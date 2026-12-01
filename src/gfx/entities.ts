@@ -197,8 +197,8 @@ export function makePlatform(
   g.add(skirt);
 
   const aoStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(w + 0.02, 0.24),
-    new THREE.MeshBasicMaterial({ map: skirtAoTexture(), transparent: true, opacity: 0.48, depthWrite: false }),
+    new THREE.PlaneGeometry(w + 0.02, 0.22),
+    new THREE.MeshBasicMaterial({ map: skirtAoTexture(), transparent: true, opacity: 0.22, depthWrite: false }),
   );
   aoStrip.position.set(0, h / 2 - 0.3, 0.654);
   g.add(aoStrip);

@@ -56,34 +56,34 @@ export interface LevelDef {
   card?: { x: number; y: number };
 }
 
-/** 手工世界·暖阳草地配色：明快天蓝卡纸天、鲜嫩毛毡草、温暖牛皮瓦楞纸板 */
+/** 手工世界·阳光灿烂草地配色：明快晴空蓝、鲜亮春草绿、暖蜜糖牛皮纸板 */
 const green: Palette = {
-  skyTop: '#56c2f5',
-  skyBottom: '#f2fbff',
-  grass: 0x5cc94c,
-  dirt: 0xd9a86c,
-  backGrass: 0x8bb6cf,
-  backDirt: 0xd5cfc2,
-  hillNear: '#5fc44e',
-  hillMid: '#86d66d',
-  hillFar: '#b2e49b',
-  fog: '#e7f8ff',
-  sun: 0xffd74a,
+  skyTop: '#2cb8ff',
+  skyBottom: '#d8f6ff',
+  grass: 0x52d645,
+  dirt: 0xecbe7a,
+  backGrass: 0x8cc6e0,
+  backDirt: 0xe2dccb,
+  hillNear: '#58d64a',
+  hillMid: '#82e668',
+  hillFar: '#aef296',
+  fog: '#ddf6ff',
+  sun: 0xffe042,
 };
 
-/** 手工世界·蜜糖黄昏配色（L3 用） */
+/** 手工世界·暖阳蜜糖黄昏配色（L3 用） */
 const sunset: Palette = {
-  skyTop: '#ff9d5c',
-  skyBottom: '#fff3d6',
-  grass: 0xe6a94e,
-  dirt: 0xcf9359,
-  backGrass: 0xc9a37e,
-  backDirt: 0xd9cbb8,
-  hillNear: '#ebae63',
-  hillMid: '#f2c580',
-  hillFar: '#fae0ad',
-  fog: '#ffefd0',
-  sun: 0xffb84d,
+  skyTop: '#ff964f',
+  skyBottom: '#fff2c6',
+  grass: 0xf2b54e,
+  dirt: 0xdf9f5e,
+  backGrass: 0xd4ae84,
+  backDirt: 0xe4d6c0,
+  hillNear: '#f5b864',
+  hillMid: '#fad084',
+  hillFar: '#ffe7b3',
+  fog: '#ffefc8',
+  sun: 0xffc642,
 };
 
 // ---------- L1 手感场：跳跃/二段跳/悬浮/吞卷/投掷 ----------
