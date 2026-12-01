@@ -84,8 +84,10 @@ export class Backdrop {
     this.sunRig = sunRig;
     this.parallax.push({ obj: sunRig, baseX: sunBaseX, factor: 0.06 });
 
-    // 3. 悬线蓬松毛毡云朵
-    const cloudMat = feltMaterial(0xfffef9, { repeatX: 1.8, repeatY: 1.8 });
+    // 3. 悬线蓬松毛毡云朵（纯白蓬松自提亮，阳光下不发灰）
+    const cloudMat = feltMaterial(0xffffff, { repeatX: 1.8, repeatY: 1.8 });
+    cloudMat.emissive.setHex(0xffffff);
+    cloudMat.emissiveIntensity = 0.22;
     const stringMat = new THREE.MeshBasicMaterial({ color: 0xf5f0e2, transparent: true, opacity: 0.82 });
     const cloudCount = Math.max(7, Math.round(width / 6.5));
     for (let i = 0; i < cloudCount; i++) {

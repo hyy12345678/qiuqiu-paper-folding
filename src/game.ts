@@ -111,10 +111,10 @@ export class Game {
     // 暖光手工房环境反射贴图（让光泽收集品、纽扣、瓶盖真实反光）
     this.scene.environment = createStudioEnvMap(this.renderer);
 
-    // 阳光灿烂的《耀西的手工世界》高调暖阳照明：通透亮天光 + 暖金阳光主光 + 柔和暖补光（阴影轻盈不阴沉）
-    const hemi = new THREE.HemisphereLight(0xf2fcff, 0xffe4a8, 1.38);
+    // 阳光灿烂的任天堂晴天照明：明亮天光 + 暖金直射阳光 + 柔和正面补光
+    const hemi = new THREE.HemisphereLight(0xf5fcff, 0xffe8b5, 1.1);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff7dc, 2.55);
+    this.keyLight = new THREE.DirectionalLight(0xfff8e6, 1.55);
     this.keyLight.position.set(6, 12, 14);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -124,13 +124,13 @@ export class Game {
     this.keyLight.shadow.camera.right = 16;
     this.keyLight.shadow.camera.top = 12;
     this.keyLight.shadow.camera.bottom = -10;
-    this.keyLight.shadow.bias = -0.0005;
+    this.keyLight.shadow.bias = -0.0004;
     this.keyLight.shadow.normalBias = 0.025;
-    this.keyLight.shadow.radius = 3.5;
+    this.keyLight.shadow.radius = 3;
     this.keyLight.target = this.keyTarget;
 
-    const rimFill = new THREE.DirectionalLight(0xfff4d6, 0.85);
-    rimFill.position.set(-8, 7, 10);
+    const rimFill = new THREE.DirectionalLight(0xffffff, 0.45);
+    rimFill.position.set(-8, 6, 10);
 
     this.scene.add(hemi, this.keyLight, this.keyTarget, rimFill);
 
@@ -251,8 +251,8 @@ export class Game {
     this.camY = 3.2;
 
     this.backdrop.build(def.palette, def.width);
-    // 雾效推远到 46~110，彻底消除中近景发白雾蒙感，只给极远景留一丝通透空气层
-    this.scene.fog = new THREE.Fog(new THREE.Color(def.palette.fog), 46, 110);
+    // 晴朗白昼彻底关闭雾效，杜绝任何发灰发蒙感
+    this.scene.fog = null;
     this.particles.clear();
 
     this.rebuildSolids();
@@ -705,9 +705,11 @@ export class Game {
     this.camera.position.set(this.camX, this.camY, 13.4);
     this.camera.lookAt(this.camX, this.camY - 0.55, 0);
 
-    // 暖阳主光阴影范围随镜头平滑跟随，正面充分受光
-    this.keyLight.position.set(this.camX + 6, 12, 14);
-    this.keyTarget.position.set(this.camX, 1, 0);
+    // 暖阳主光按阴影纹素对齐跟随，彻底消除移动/跳跃时的阴影抖动闪烁
+    const texel = 32 / 2048;
+    const snapX = Math.round(this.camX / texel) * texel;
+    this.keyLight.position.set(snapX + 6, 12, 14);
+    this.keyTarget.position.set(snapX, 1, 0);
     this.keyTarget.updateMatrixWorld();
 
     this.backdrop.update(this.camX, dt);

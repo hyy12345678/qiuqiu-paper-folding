@@ -124,40 +124,41 @@ export function corrugatedTexture(): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   const rand = seededRandom(202);
 
-  g.fillStyle = '#faf6ee';
+  // 纯白高明度底色，确保与材质色相乘后保持通透明快
+  g.fillStyle = '#ffffff';
   g.fillRect(0, 0, 256, 256);
 
-  // 柔和正弦瓦楞肋条（每 16px 一道肋）
+  // 柔和正弦瓦楞肋条（每 16px 一道肋，轻柔明暗不发灰）
   for (let x = 0; x < 256; x++) {
     const wave = Math.sin((x / 16) * Math.PI * 2);
     if (wave > 0) {
-      g.fillStyle = `rgba(255,252,244,${wave * 0.14})`;
+      g.fillStyle = `rgba(255,253,248,${wave * 0.08})`;
     } else {
-      g.fillStyle = `rgba(92,62,28,${-wave * 0.14})`;
+      g.fillStyle = `rgba(145,105,58,${-wave * 0.075})`;
     }
     g.fillRect(x, 0, 1, 256);
   }
 
-  // 横向纸浆纤维细丝
-  for (let i = 0; i < 1600; i++) {
+  // 清爽横向纸浆纤维细丝
+  for (let i = 0; i < 650; i++) {
     const x = rand() * 256;
     const y = rand() * 256;
     const len = 4 + rand() * 14;
-    const dark = rand() > 0.35;
+    const dark = rand() > 0.45;
     g.strokeStyle = dark
-      ? `rgba(110,78,42,${0.03 + rand() * 0.06})`
-      : `rgba(255,250,238,${0.08 + rand() * 0.12})`;
-    g.lineWidth = 0.8 + rand() * 0.8;
+      ? `rgba(165,125,78,${0.025 + rand() * 0.035})`
+      : `rgba(255,255,255,${0.06 + rand() * 0.08})`;
+    g.lineWidth = 0.8 + rand() * 0.7;
     g.beginPath();
     g.moveTo(x, y);
-    g.lineTo(x + len, y + (rand() - 0.5) * 2.5);
+    g.lineTo(x + len, y + (rand() - 0.5) * 2.2);
     g.stroke();
   }
 
-  // 再生牛皮纸微粒小斑点
-  for (let i = 0; i < 240; i++) {
-    g.fillStyle = `rgba(88,58,28,${0.08 + rand() * 0.12})`;
-    g.fillRect(rand() * 256, rand() * 256, 1.5 + rand() * 2, 1.5 + rand() * 2);
+  // 少量暖色再生纸微粒斑点
+  for (let i = 0; i < 100; i++) {
+    g.fillStyle = `rgba(135,96,52,${0.04 + rand() * 0.06})`;
+    g.fillRect(rand() * 256, rand() * 256, 1.5 + rand() * 1.8, 1.5 + rand() * 1.8);
   }
 
   corrTex = new THREE.CanvasTexture(c);
@@ -308,32 +309,20 @@ export function feltTexture(): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   const rand = seededRandom(404);
 
+  // 纯白底色 + 极细腻暖色短纤维，保留毛毡质感且完全不发灰发脏
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, 256, 256);
 
-  // 柔和织物斑驳底色
-  for (let i = 0; i < 120; i++) {
-    const x = rand() * 256;
-    const y = rand() * 256;
-    const r = 8 + rand() * 18;
-    const grad = g.createRadialGradient(x, y, 0, x, y, r);
-    grad.addColorStop(0, rand() > 0.5 ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.08)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grad;
-    g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-
-  // 2800 根细密毛毡绒毛短纤维
-  for (let i = 0; i < 2800; i++) {
+  for (let i = 0; i < 900; i++) {
     const x = rand() * 256;
     const y = rand() * 256;
     const a = rand() * Math.PI * 2;
-    const len = 3 + rand() * 7;
-    const isLight = rand() > 0.58;
+    const len = 3 + rand() * 6;
+    const isLight = rand() > 0.5;
     g.strokeStyle = isLight
-      ? `rgba(255,255,255,${0.16 + rand() * 0.22})`
-      : `rgba(35,28,18,${0.05 + rand() * 0.09})`;
-    g.lineWidth = 0.8 + rand() * 0.8;
+      ? `rgba(255,255,255,${0.12 + rand() * 0.14})`
+      : `rgba(110,95,75,${0.022 + rand() * 0.035})`;
+    g.lineWidth = 0.8 + rand() * 0.7;
     g.beginPath();
     g.moveTo(x, y);
     g.quadraticCurveTo(
@@ -483,25 +472,20 @@ export interface PaperOpts {
   repeatY?: number;
 }
 
-/** 软绒毛毡材质（角色与草皮专用：MeshPhysicalMaterial + sheen 绒毛边缘柔光） */
+/** 软绒毛毡材质（角色与草皮专用：高纯度清透标准材质 + 毛毡纤维凹凸，去除发灰的 sheen 白雾感） */
 export function feltMaterial(
   color: THREE.ColorRepresentation,
   opts: PaperOpts = {},
-): THREE.MeshPhysicalMaterial {
-  const base = new THREE.Color(color);
-  const sheenCol = base.clone().lerp(new THREE.Color(0xffffff), 0.55);
+): THREE.MeshStandardMaterial {
   const rx = opts.repeatX ?? 2.2;
   const ry = opts.repeatY ?? 2.2;
-  return new THREE.MeshPhysicalMaterial({
-    color: base,
+  return new THREE.MeshStandardMaterial({
+    color,
     map: feltClone(rx, ry),
     bumpMap: feltBumpClone(rx, ry),
-    bumpScale: 0.032,
-    roughness: 0.94,
+    bumpScale: 0.024,
+    roughness: 0.88,
     metalness: 0,
-    sheen: 0.85,
-    sheenRoughness: 0.7,
-    sheenColor: sheenCol,
     side: THREE.DoubleSide,
     transparent: opts.transparent ?? false,
     opacity: opts.opacity ?? 1,

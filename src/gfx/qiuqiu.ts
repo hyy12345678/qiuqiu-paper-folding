@@ -441,9 +441,13 @@ export class Qiuqiu {
     this.drawFace('idle');
 
     this.bodyRoot.add(this.headPivot);
+    // 角色使用下方专属清晰贴纸阴影，关闭角色网格自身的实时阴影投射，彻底避免跳跃时双重阴影叠加抖动
+    this.bodyRoot.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) obj.castShadow = false;
+    });
     this.group.add(this.bodyRoot);
 
-    // ==================== 9. 羽化渐变贴纸阴影 ====================
+    // ==================== 9. 羽化渐变贴纸阴影（带多边形偏移防 Z-fighting 闪烁） ====================
     this.shadow = new THREE.Mesh(
       new THREE.PlaneGeometry(1.16, 1.16),
       new THREE.MeshBasicMaterial({
@@ -451,9 +455,13 @@ export class Qiuqiu {
         transparent: true,
         opacity: 0.72,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
       }),
     );
     this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.renderOrder = 5;
   }
 
   setFace(kind: FaceKind, hold = 0) {
@@ -772,7 +780,8 @@ export class Qiuqiu {
 
   setShadow(x: number, topY: number, alpha: number) {
     this.shadow.visible = alpha > 0.01;
-    this.shadow.position.set(x, topY + 0.03, 0.08);
+    // 草皮顶面位于 topY + 0.03，抬高到 topY + 0.055 彻底消除共面深度冲突（Z-fighting）
+    this.shadow.position.set(x, topY + 0.055, 0.08);
     const mat = this.shadow.material as THREE.MeshBasicMaterial;
     mat.opacity = 0.72 * alpha;
     const k = 0.72 + 0.3 * alpha;
