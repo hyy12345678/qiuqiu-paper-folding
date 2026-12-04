@@ -1,5 +1,8 @@
 # 墨纸奇旅 · 球球的折纸大陆 (Qiuqiu's Ink-Fold Land)
 
+[![CI](https://github.com/hyy12345678/qiuqiu-paper-folding/actions/workflows/ci.yml/badge.svg)](https://github.com/hyy12345678/qiuqiu-paper-folding/actions/workflows/ci.yml)
+[![Deploy to GitHub Pages](https://github.com/hyy12345678/qiuqiu-paper-folding/actions/workflows/deploy.yml/badge.svg)](https://github.com/hyy12345678/qiuqiu-paper-folding/actions/workflows/deploy.yml)
+
 > **水墨折纸美术 × 《动物森友会》萌系主角 × 《超级马力欧 3D 大陆》式 3D 箱庭闯关**
 
 🎮 **在线试玩（GitHub Pages）**：https://hyy12345678.github.io/qiuqiu-paper-folding/
