@@ -1,73 +1,46 @@
-import * as THREE from 'three';
-import { CFG } from './config';
-import { Input } from './input';
-import { Sfx } from './audio';
-import { Game } from './game';
-import { Hud } from './hud';
 import './style.css';
+import { InputManager } from './engine/input';
+import { InkOrigamiGame } from './engine/game';
+import { InkHud } from './ui/hud';
+import type { HudSnapshot } from './types';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NoToneMapping;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const hudRoot = document.getElementById('hud') as HTMLElement;
 
-const sfx = new Sfx();
-const unlock = () => sfx.ensure();
-window.addEventListener('pointerdown', unlock);
-window.addEventListener('keydown', unlock);
+const input = new InputManager();
+let hud!: InkHud;
+let game!: InkOrigamiGame;
 
-const hud = new Hud();
-const input = new Input();
-input.bindKeyboard();
-input.bindTouch({
-  joystickZone: hud.el.joystickZone,
-  btnJump: hud.el.btnJump,
-  btnThrow: hud.el.btnThrow,
-  btnSwallow: hud.el.btnSwallow,
-  btnFold: hud.el.foldBtn,
+const onHud = (snap: HudSnapshot) => {
+  if (hud) hud.render(snap);
+};
+
+game = new InkOrigamiGame(canvas, input, onHud);
+hud = new InkHud(hudRoot, input, {
+  onStart: () => game.startGame(),
+  onSelectCourse: (idx) => game.selectCourse(idx),
+  onRestart: () => game.restartCourse(),
+  onNext: () => game.nextCourse(),
+  onToggleMute: () => game.toggleMute(),
 });
 
-const game = new Game(renderer, sfx, hud);
-hud.onSelectLevel = (i) => game.loadLevel(i < 0 ? (game.levelIndex + 1) % 3 : i);
-hud.onRestart = () => game.loadLevel(game.levelIndex);
-hud.onToggleCard = () => game.toggleCardHold();
+// Trigger initial HUD render
+game.syncHud();
+game.resize();
+window.addEventListener('resize', () => game.resize());
 
-function resize() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(w, h);
-  game.onResize(w, h);
-}
-window.addEventListener('resize', resize);
-resize();
-
-// 固定步长游戏循环：60Hz 逻辑，渲染每帧（原生 MSAA 锐利直出，无泛白模糊）
-let last = performance.now();
-let acc = 0;
-
-function frame(now: number) {
-  const dt = Math.min(0.1, (now - last) / 1000);
-  last = now;
-  acc += dt;
-  input.update(dt, game.playerFacing());
-
-  let ran = false;
-  while (acc >= CFG.dt) {
-    game.update(CFG.dt, input);
-    acc -= CFG.dt;
-    ran = true;
+// Enter / Space on title screen immediately unfolds the scroll
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Enter' || e.code === 'Space') {
+    game.startGame();
   }
-  void ran;
-  // 关卡切换 / 重开 / 折纸卡
-  if (input.selectLevel !== null) game.loadLevel(input.selectLevel);
-  if (input.restartPressed) game.loadLevel(game.levelIndex);
-  if (input.cardPressed) game.toggleCardHold();
-  input.endFrame();
-  renderer.render(game.scene, game.camera);
-  requestAnimationFrame(frame);
+});
+
+let last = performance.now();
+function loop(now: number) {
+  const dt = (now - last) / 1000;
+  last = now;
+  game.update(dt);
+  requestAnimationFrame(loop);
 }
-requestAnimationFrame(frame);
+requestAnimationFrame(loop);
